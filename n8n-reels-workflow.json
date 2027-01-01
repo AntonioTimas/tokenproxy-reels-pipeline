@@ -1,0 +1,144 @@
+{
+  "name": "TokenProxy: Auto Reels (Nano Banana 3 + Veo 3.1 + ElevenLabs)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://tokenproxy.ru/api/v1/media",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.TOKENPROXY_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"model\": \"google/nano-banana-3\",\n  \"input\": {\n    \"prompt\": \"Cinematic 9:16 vertical shot of a barista pouring golden espresso in morning sunlight\",\n    \"aspect_ratio\": \"9:16\"\n  }\n}"
+      },
+      "id": "create-keyframe",
+      "name": "1. Create Keyframe (Nano Banana 3)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "amount": 15,
+        "unit": "seconds"
+      },
+      "id": "wait-keyframe",
+      "name": "Wait 15s (Image)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://tokenproxy.ru/api/v1/media/{{ $node['1. Create Keyframe (Nano Banana 3)'].json.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.TOKENPROXY_API_KEY }}"
+            }
+          ]
+        }
+      },
+      "id": "poll-keyframe",
+      "name": "2. Fetch Keyframe URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://tokenproxy.ru/api/v1/media",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.TOKENPROXY_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"google/veo-3.1-lite\",\n  \"input\": {\n    \"prompt\": \"Smooth slow push-in camera shot, rising steam, photorealistic cinema motion\",\n    \"duration\": 8,\n    \"aspect_ratio\": \"9:16\",\n    \"start_frame_url\": \"{{ $json.result_urls[0] }}\"\n  }\n}"
+      },
+      "id": "create-video",
+      "name": "3. Animate 8s Clip (Veo 3.1 Lite)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1140, 300]
+    },
+    {
+      "parameters": {
+        "amount": 60,
+        "unit": "seconds"
+      },
+      "id": "wait-video",
+      "name": "Wait 60s (Video)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1360, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://tokenproxy.ru/api/v1/media/{{ $node['3. Animate 8s Clip (Veo 3.1 Lite)'].json.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.TOKENPROXY_API_KEY }}"
+            }
+          ]
+        }
+      },
+      "id": "poll-video",
+      "name": "4. Fetch Ready MP4 URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1580, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "1. Create Keyframe (Nano Banana 3)", "type": "main", "index": 0 }]]
+    },
+    "1. Create Keyframe (Nano Banana 3)": {
+      "main": [[{ "node": "Wait 15s (Image)", "type": "main", "index": 0 }]]
+    },
+    "Wait 15s (Image)": {
+      "main": [[{ "node": "2. Fetch Keyframe URL", "type": "main", "index": 0 }]]
+    },
+    "2. Fetch Keyframe URL": {
+      "main": [[{ "node": "3. Animate 8s Clip (Veo 3.1 Lite)", "type": "main", "index": 0 }]]
+    },
+    "3. Animate 8s Clip (Veo 3.1 Lite)": {
+      "main": [[{ "node": "Wait 60s (Video)", "type": "main", "index": 0 }]]
+    },
+    "Wait 60s (Video)": {
+      "main": [[{ "node": "4. Fetch Ready MP4 URL", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
